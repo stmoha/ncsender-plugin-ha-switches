@@ -132,7 +132,7 @@
   <div class="has-edit" id="has-edit">
     <button type="button" class="has-disclosure" id="has-toggle-edit" aria-expanded="false" aria-controls="has-editor">
       <span class="has-chev" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
-      <span class="has-dtitle">Edit HA Switches settings</span>
+      <span class="has-dtitle">Edit HA Devices settings</span>
       <span class="has-dhint" id="has-dhint">Click to open</span>
     </button>
     <div id="has-editor" style="display:none">
@@ -365,7 +365,7 @@
       function filter(n) {
         var box = document.querySelector('.search-input');
         if (!box) { if (n < 20) setTimeout(function () { filter(n + 1); }, 100); return; }
-        box.value = 'HA Switches';
+        box.value = 'HA Devices';
         box.dispatchEvent(new Event('input', { bubbles: true }));
       }
     }, 150);
@@ -413,9 +413,9 @@
     haLink.style.display = '';
     noteEl.innerHTML = direct
       ? 'Buttons talk to Home Assistant directly, so they work with the controller off or a job paused. Only devices allowed under <b>ncSender → Configure → Devices ncSender may switch</b> respond.'
-      : 'Each button sends a comment line such as <code>(HA switch.shop_lights ON)</code> through the controller, so it needs the controller connected and no job paused. Add the webhook URL under <b>Edit HA Switches settings</b> to switch directly.';
+      : 'Each button sends a comment line such as <code>(HA switch.shop_lights ON)</code> through the controller, so it needs the controller connected and no job paused. Add the webhook URL under <b>Edit HA Devices settings</b> to switch directly.';
     if (!cfg.switches.length) {
-      var empty = el('div', 'has-empty', 'No switches yet. Open “Edit HA Switches settings” below and add one per line, e.g. ');
+      var empty = el('div', 'has-empty', 'No switches yet. Open “Edit HA Devices settings” below and add one per line, e.g. ');
       empty.appendChild(el('code', null, 'Chiller, switch.chiller'));
       grid.appendChild(empty);
       return;

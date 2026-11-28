@@ -1,7 +1,7 @@
 {
   "id": "com.cncdocs.ha-switches",
-  "name": "HA Switches",
-  "version": "0.1.9",
+  "name": "HA Devices",
+  "version": "0.2.0",
   "minAppVersion": "0.3.111",
   "platforms": {
     "v1": "0.3.111",
@@ -20,7 +20,7 @@
   "toolMenu": [
     {
       "id": "open-switches",
-      "label": "HA Switches",
+      "label": "HA Devices",
       "clientOnly": true
     }
   ],

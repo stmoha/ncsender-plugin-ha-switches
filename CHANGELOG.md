@@ -3,6 +3,13 @@
 Versions before 0.1.9 were developed inside [ha-ncsender](https://github.com/stmoha/ha-ncsender)
 (`ncsender-plugin/`); this repo keeps their history.
 
+## 0.2.0 — renamed to HA Devices
+- The plugin is now called **HA Devices** (was HA Switches): the Tools menu item, dialog title,
+  settings bar and Plugins list all show the new name. The plugin id
+  (`com.cncdocs.ha-switches`), repo and settings are unchanged, so installed copies update in
+  place and keep their webhook URL and switch list.
+- Why: the same webhook can do more than on/off switches; read-only sensors are next.
+
 ## 0.1.9 — first release from this repo
 - **Edit HA Switches settings** bar (was "Edit switches") with a chevron and a "Click to open /
   Click to close" hint, plus a *Close settings* button next to Save.

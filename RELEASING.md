@@ -1,4 +1,4 @@
-# Releasing HA Switches
+# Releasing HA Devices
 
 Same routine as the owner's other ncSender plugins (G-code Explorer, Rotary CAM).
 
@@ -8,7 +8,7 @@ Same routine as the owner's other ncSender plugins (G-code Explorer, Rotary CAM)
    and install it in ncSender (Settings → Plugins → Install Plugin, then Ctrl+F5).
 2. **Commit** to `main` and push.
 3. **Publish.** Open
-   `https://github.com/stmoha/ncsender-plugin-ha-switches/releases/new?tag=vX.Y.Z&target=main&title=HA%20Switches%20vX.Y.Z`,
+   `https://github.com/stmoha/ncsender-plugin-ha-switches/releases/new?tag=vX.Y.Z&target=main&title=HA%20Devices%20vX.Y.Z`,
    leave the notes empty and click **Publish release**. (Claude's sessions can't create tags or
    releases; the owner clicks this.) The **Build and Release Plugin** workflow checks the tag
    matches `manifest.json`, attaches `com.cncdocs.ha-switches_vX.Y.Z.zip` and fills the notes in

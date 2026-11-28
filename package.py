@@ -1,4 +1,4 @@
-"""Package the HA Switches plugin the way ncSender installs it: one top-level
+"""Package the HA Devices plugin the way ncSender installs it: one top-level
 folder named after the plugin id. Usage: python package.py [label]
 -> dist/com.cncdocs.ha-switches_<label>.zip (default label v<version>)."""
 import json

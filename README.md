@@ -1,4 +1,6 @@
-# HA Switches — ncSender plugin
+# HA Devices — ncSender plugin
+
+*Formerly **HA Switches** (renamed in 0.2.0; same plugin id, settings and updates carry over).*
 
 Needs the [ha-ncsender](https://github.com/stmoha/ha-ncsender) Home Assistant integration,
 **v0.5.0 or later**.
@@ -7,7 +9,7 @@ Switch Home Assistant devices from ncSender's screen: chiller, air assist, dust 
 even the controller's own power. Each device gets On/Off buttons and, once connected directly, its
 live on/off state.
 
-![HA Switches in ncSender: one toggle per device with its live state; Hold and Slow tags on the switches that need them](images/switches.png)
+![HA Devices in ncSender: one toggle per device with its live state; Hold and Slow tags on the switches that need them](images/switches.png)
 
 Two ways to reach Home Assistant:
 
@@ -30,8 +32,8 @@ file you downloaded can't switch your other devices.
 2. **ncSender** → Settings → Plugins → *Install Plugin* → choose the ZIP from the
    [latest release](https://github.com/stmoha/ncsender-plugin-ha-switches/releases/latest)
    (`com.cncdocs.ha-switches_vX.Y.Z.zip`). Press Ctrl+F5 if the Plugins tab doesn't show
-   **HA Switches** yet. Once installed, ncSender offers updates from this repo's releases.
-3. Open **HA Switches** → *Edit HA Switches settings* (the bar at the bottom: click it to open, click it again or press *Close settings* to close):
+   **HA Devices** yet. Once installed, ncSender offers updates from this repo's releases.
+3. Open **HA Devices** → *Edit HA Devices settings* (the bar at the bottom: click it to open, click it again or press *Close settings* to close):
    - Paste the webhook URL into *Home Assistant webhook URL*. *Find it in Home Assistant ↗* opens
      the integration page.
    - List the switches, one per line, then **Save**. The list is coloured like ncSender's G-code
@@ -69,7 +71,7 @@ Compressor, switch.compressor_safe, slow    # off waits for the cycle to end
 ```
 
 **Opening it with the controller off.** ncSender greys out its Plugins tab unless it is Idle. Open
-the same window from **Settings → Plugins → HA Switches → Settings**.
+the same window from **Settings → Plugins → HA Devices → Settings**.
 
 **Keyboard shortcuts.** *Keyboard shortcuts…* opens ncSender's Settings → Controls, where *HA
 Switches* can be bound to a key to open this window. Shortcuts that toggle a single device need
