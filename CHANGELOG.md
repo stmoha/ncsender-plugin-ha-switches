@@ -3,6 +3,10 @@
 Versions before 0.1.9 were developed inside [ha-ncsender](https://github.com/stmoha/ha-ncsender)
 (`ncsender-plugin/`); this repo keeps their history.
 
+## 0.2.1
+- The plugin's tile in ncSender's Plugins tab shows the Home Assistant icon instead of the default
+  one (the Tools-menu entry now names `icon.png`; the tab reads the icon from there).
+
 ## 0.2.0 — renamed to HA Devices
 - The plugin is now called **HA Devices** (was HA Switches): the Tools menu item, dialog title,
   settings bar and Plugins list all show the new name. The plugin id
