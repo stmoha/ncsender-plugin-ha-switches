@@ -20,6 +20,23 @@ Same routine as the owner's other ncSender plugins (G-code Explorer, Rotary CAM)
    `repository`), so the registry entry only needs a PR when the name, description, icon or
    minimum versions change, or to bump the listed `version`. See `registry-entry.json`.
 
+## Discord announcement
+
+After the release build, the **Announce release on Discord** workflow posts the release title,
+notes and link to the `#ha-switches-plugin` channel (betas are marked *(beta)*). Nothing to do by
+hand.
+
+The channel's webhook URL is the repository secret `DISCORD_WEBHOOK_URL`. This repo is public and
+anyone holding the URL can post to the channel, so never commit it. To set or replace it, run this
+and paste the URL at the prompt:
+
+```
+gh secret set DISCORD_WEBHOOK_URL --repo stmoha/ncsender-plugin-ha-switches
+```
+
+To preview a message, run the workflow by hand from the Actions tab with a release tag and
+*dry_run* ticked (the default). Untick it to post that release, or to post it again.
+
 ## Testing without a machine
 
 `config.html` runs inside ncSender's page. Its only server calls are

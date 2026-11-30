@@ -52,3 +52,11 @@ jobs:
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$NAME $TAG" \
               --notes-file notes.md dist/*.zip
           fi
+
+  announce:
+    name: Announce on Discord
+    needs: release
+    uses: ./.github/workflows/discord-announce.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
