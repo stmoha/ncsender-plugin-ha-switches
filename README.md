@@ -7,7 +7,8 @@ Needs the [ha-ncsender](https://github.com/stmoha/ha-ncsender) Home Assistant in
 
 Switch Home Assistant devices from ncSender's screen: chiller, air assist, dust collector, lights,
 even the controller's own power. Each device gets On/Off buttons and, once connected directly, its
-live on/off state.
+live on/off state. On ncSender Pro 2.0.347 or newer, any of them can also be a switch on the
+[main screen](#switches-on-the-main-screen) and the pendant.
 
 ![HA Devices in ncSender: one toggle per device with its live state; Hold and Slow tags on the switches that need them](images/switches.png)
 
@@ -70,13 +71,33 @@ Compressor, switch.compressor_safe, slow    # off waits for the cycle to end
 # Test lamp, light.bench
 ```
 
+## Switches on the main screen
+
+Tick **Show on main screen** under a device. It gets its own switch next to ncSender's other
+auxiliary outputs (and on the pendant), showing the device's live state. Untick to remove it.
+
+![HA Devices with two devices ticked, and the LASER-air assist switch on ncSender's main screen at the left](images/main-screen.png)
+
+- Needs **ncSender Pro 2.0.347** (Community 2.0.246) or newer, and the webhook URL. No controller
+  output is used.
+- ncSender itself talks to Home Assistant for these switches, so the webhook URL has to work from
+  the computer running ncSender, not only from your browser. If `homeassistant.local` doesn't work
+  there, use Home Assistant's IP address. The window says so when ncSender can't get through.
+- ncSender holds these switches back with the controller off, in an alarm, before homing and while a
+  job is paused. The buttons in the HA Devices window still work then. A switch tapped during a
+  pause may look changed for a few seconds before it goes back.
+- A line with `hold` makes a *Hold* output. The entry is an ordinary one in ncSender's **Settings →
+  Auxiliary I/O**, where you can also set *AutoOff* or give it another name. ncSender may read that
+  list only when the page loads, so after ticking a box here, press Ctrl+F5 before editing there.
+
+## More options
+
 **Opening it with the controller off.** ncSender greys out its Plugins tab unless it is Idle. Open
 the same window from **Settings → Plugins → HA Devices → Settings**.
 
 **Keyboard shortcuts.** *Keyboard shortcuts…* opens ncSender's Settings → Controls, where *HA
-Switches* can be bound to a key to open this window. Shortcuts that toggle a single device need
-ncSender's Auxiliary I/O outputs to support Home Assistant (drafted upstream; see the integration's
-[roadmap](https://github.com/stmoha/ha-ncsender/blob/main/docs/ROADMAP.md)).
+Devices* can be bound to a key to open this window. ncSender has no key binding for a single
+auxiliary output yet, so a shortcut can't toggle one device.
 
 ## Limits
 
@@ -84,6 +105,9 @@ ncSender's Auxiliary I/O outputs to support Home Assistant (drafted upstream; se
   network can read (ncSender has no login). The webhook only accepts local-network requests and only
   switches the devices you allowed, which is the same reach ncSender's own buttons give them anyway.
 - The fallback route doesn't work while paused or with the controller off (see above).
+- With the webhook set, ncSender asks Home Assistant for the device states every 5 s, so the
+  main-screen switches follow changes made elsewhere. The plugin asks for the `network` permission
+  for this and for switching.
 
 ## Debugging
 

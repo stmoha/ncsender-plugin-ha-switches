@@ -53,6 +53,10 @@
     #has-root .has-err { color: #e53935; }
     #has-root .has-dirty { color: #f9a825; }
     #has-root .has-note { font-size: 0.85rem; opacity: 0.75; margin: 20px 0 0; line-height: 1.5; }
+    #has-root .has-note:empty { display: none; }
+    #has-root label.has-main { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; margin: 0; cursor: pointer; }
+    #has-root label.has-main[hidden] { display: none; }
+    #has-root label.has-main input { width: 18px; height: 18px; flex: 0 0 auto; margin: 0; cursor: pointer; }
     #has-root code { overflow-wrap: anywhere; }
     #has-root label.has-label { display: block; font-weight: 600; margin: 16px 0 6px; }
     #has-root textarea, #has-root input.has-input { width: 100%; font-family: ui-monospace, monospace; font-size: 0.95rem;
@@ -128,6 +132,7 @@
   </div>
   <div id="has-switches" class="has-grid"></div>
   <p class="has-note" id="has-note"></p>
+  <p class="has-note" id="has-main-note" style="margin-top:8px"></p>
 
   <div class="has-edit" id="has-edit">
     <button type="button" class="has-disclosure" id="has-toggle-edit" aria-expanded="false" aria-controls="has-editor">
@@ -333,6 +338,166 @@
     poll();
   }
 
+  // ---------- ncSender's main screen ----------
+
+  // The plugin's script (commands.js) lists each switch as an output of ncSender's
+  // own. A switch is on the main screen when ncSender's Auxiliary Outputs has an
+  // entry for it, so that list is what the "Show on main screen" boxes read and edit.
+  var REQUEST_URL = BASE + '/api/plugins/' + PLUGIN_ID + '/request';
+  var NCS_SETTINGS_URL = BASE + '/api/settings';
+  var mainNote = document.getElementById('has-main-note');
+  var outputs = {};   // entity -> the line that switches its output on
+  var aux = [];       // ncSender's Auxiliary Outputs, as last read
+  var writing = Promise.resolve();
+  var refreshes = 0;
+
+  function json(url, options) {
+    return fetch(url, options).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+  function sendJson(url, method, body) {
+    return json(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+  function ask(action) { return sendJson(REQUEST_URL, 'POST', { action: action }); }
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  function entryAt(list, line) {
+    var want = String(line).toLowerCase();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && String(list[i].on || '').trim().toLowerCase() === want) return i;
+    }
+    return -1;
+  }
+
+  // With nothing saved yet ncSender shows Flood and Mist, so a new list keeps them.
+  function auxList(settings) {
+    if (Array.isArray(settings.auxOutputs)) return settings.auxOutputs.slice();
+    if (settings.ioSwitches) throw new Error('open ncSender Settings → Auxiliary I/O once, change anything there, then try again.');
+    return [{ id: 'flood', enabled: true, name: 'Flood', on: 'M8', holdToActivate: false, quickSec: 0 },
+            { id: 'mist', enabled: true, name: 'Mist', on: 'M7', holdToActivate: false, quickSec: 0 }];
+  }
+
+  // Reads ncSender's list, lets change(list) edit it, and saves it if change says
+  // it did. One at a time, so two quick ticks can't overwrite each other.
+  function editAux(change) {
+    var run = writing.then(function () {
+      return json(NCS_SETTINGS_URL).then(function (settings) {
+        var list = auxList(settings);
+        if (!change(list)) return;
+        return sendJson(NCS_SETTINGS_URL, 'PATCH', { auxOutputs: list }).then(function () { aux = list; });
+      });
+    });
+    writing = run.catch(function () {});
+    return run;
+  }
+
+  function drawMain() {
+    Object.keys(cards).forEach(function (entity) {
+      var c = cards[entity];
+      if (!c.main) return;
+      c.main.hidden = !outputs[entity];
+      if (!outputs[entity]) return;
+      var at = entryAt(aux, outputs[entity]);
+      c.mainBox.checked = at >= 0 && aux[at].enabled !== false;
+      c.mainBox.disabled = false;
+    });
+  }
+
+  function describeMain(answer) {
+    if (!cfg.switches.length) return '';
+    if (!answer || !answer.supported) return 'ncSender Pro 2.0.347 or newer can also show these switches on its main screen.';
+    if (!answer.webhook) return 'Add the webhook URL to be able to show these switches on ncSender’s main screen.';
+    if (answer.problem) return 'Main-screen switches aren’t working. From the computer running ncSender: ' + answer.problem + '.';
+    return 'Main-screen switches are on the pendant too. ncSender holds them back with the controller off, in an alarm, ' +
+      'before homing and while a job is paused; the buttons here still work.';
+  }
+
+  // Which switches ncSender can show, and which it does. The script reloads a
+  // moment after a Save, so this retries until it answers from the saved settings.
+  function refreshMain(tries, mine) {
+    if (mine === undefined) mine = ++refreshes;
+    function later() {
+      setTimeout(function () { if (alive() && mine === refreshes) refreshMain(tries - 1, mine); }, 300);
+    }
+    ask('list').then(function (answer) {
+      if (answer.supported && (answer.rev || 0) !== cfg.rev && tries > 0) return later();
+      return json(NCS_SETTINGS_URL).then(function (settings) {
+        if (mine !== refreshes) return;
+        aux = Array.isArray(settings.auxOutputs) ? settings.auxOutputs : [];
+        outputs = {};
+        (answer.items || []).forEach(function (i) { outputs[i.entity] = i.command; });
+        mainNote.textContent = describeMain(answer);
+        drawMain();
+        // The script's first look at Home Assistant may still be on its way.
+        if (answer.webhook) setTimeout(function () {
+          if (alive() && mine === refreshes) {
+            ask('list').then(function (a) { if (mine === refreshes) mainNote.textContent = describeMain(a); }).catch(function () {});
+          }
+        }, 9000);
+      });
+    }).catch(function () {
+      if (tries > 0) return later();
+      if (mine !== refreshes) return;
+      outputs = {};
+      mainNote.textContent = describeMain(null);
+      drawMain();
+    });
+  }
+
+  function setMain(c, sw, show) {
+    var line = outputs[sw.entity];
+    c.mainBox.disabled = true;
+    c.status.className = 'has-status'; c.status.textContent = 'Saving…';
+    editAux(function (list) {
+      var at = entryAt(list, line);
+      if (!show) {
+        if (at < 0) return false;
+        list.splice(at, 1);
+        return true;
+      }
+      if (at >= 0) { list[at] = copy(list[at]); list[at].enabled = true; }
+      else list.push({ id: 'aux-' + Date.now(), enabled: true, name: sw.name, on: line, holdToActivate: sw.hold, quickSec: 0 });
+      return true;
+    }).then(function () {
+      c.status.className = 'has-status has-ok';
+      c.status.textContent = show ? 'On the main screen ✓' : 'Removed from the main screen ✓';
+      drawMain();
+      // A new switch starts "off" there until ncSender sends the states again.
+      if (show) setTimeout(function () { ask('announce').catch(function () {}); }, 500);
+    }).catch(function (err) {
+      c.status.className = 'has-status has-err';
+      c.status.textContent = 'Couldn’t change ncSender’s switches: ' + (err && err.message || err);
+      drawMain();
+    });
+  }
+
+  // After a Save: drop the main-screen switches of removed lines, and carry a new
+  // name or hold setting over to the rest.
+  function followEdits(before, after, lines) {
+    function find(list, entity) { return list.filter(function (s) { return s.entity === entity; })[0]; }
+    var changes = [];
+    Object.keys(lines).forEach(function (entity) {
+      var was = find(before, entity), now = find(after, entity);
+      if (was && (!now || was.name !== now.name || was.hold !== now.hold)) changes.push({ line: lines[entity], was: was, now: now });
+    });
+    if (!changes.length) return Promise.resolve();
+    return editAux(function (list) {
+      var changed = false;
+      changes.forEach(function (ch) {
+        var at = entryAt(list, ch.line);
+        if (at < 0) return;
+        changed = true;
+        if (!ch.now) return list.splice(at, 1);
+        var entry = list[at] = copy(list[at]);
+        // A name typed in ncSender's own settings is left alone.
+        if (entry.name === ch.was.name) entry.name = ch.now.name;
+        if (ch.was.hold !== ch.now.hold) entry.holdToActivate = ch.now.hold;
+      });
+      return changed;
+    });
+  }
+
   // ---------- links ----------
 
   // ncSender has no API to open its settings, so do what a person would: close
@@ -441,9 +606,15 @@
         toggle.appendChild(track); toggle.appendChild(label);
         toggle.disabled = true;   // until Home Assistant has told us the state
         card.appendChild(toggle);
+        var main = el('label', 'has-main'); main.hidden = true;   // until ncSender says it can
+        var mainBox = el('input'); mainBox.type = 'checkbox';
+        main.appendChild(mainBox); main.appendChild(el('span', null, 'Show on main screen'));
+        card.appendChild(main);
         card.appendChild(status);
         var c = cards[s.entity] = { entity: s.entity, state: state, toggle: toggle, label: label, status: status,
-                                    hold: s.hold, slow: s.slow, current: null, pending: false, target: null };
+                                    hold: s.hold, slow: s.slow, current: null, pending: false, target: null,
+                                    main: main, mainBox: mainBox };
+        mainBox.addEventListener('change', function () { setMain(c, s, mainBox.checked); });
         var flip = function () {
           if (c.pending || (c.current !== 'on' && c.current !== 'off')) return;
           var action = c.current === 'on' ? 'OFF' : 'ON';
@@ -619,8 +790,11 @@
     // Keep the text as typed (notes and commented-out lines); older settings have none.
     saved.text = typeof c.text === 'string' ? c.text : toLines(c.switches);
     saved.url = c.webhookUrl;
+    outputs = {};
+    mainNote.textContent = '';
     render();
     startPolling();
+    refreshMain(10);
   }
 
   function load() {
@@ -631,7 +805,8 @@
             return s && ENTITY_RE.test(String(s.entity || ''));
           }).map(function (s) { return { name: s.name || s.entity, entity: s.entity, hold: s.hold === true, slow: s.slow === true }; }),
           webhookUrl: raw && typeof raw.webhookUrl === 'string' && WEBHOOK_RE.test(raw.webhookUrl) ? raw.webhookUrl : '',
-          text: raw && typeof raw.text === 'string' ? raw.text : null
+          text: raw && typeof raw.text === 'string' ? raw.text : null,
+          rev: raw && Number(raw.rev) || 0
         });
         text.value = saved.text;
         urlInput.value = saved.url;
@@ -671,19 +846,24 @@
     if (parsed.bad.length) return setStatus('has-err', 'Not an entity ID on ' + parsed.bad.join(', ') + ' (expected e.g. switch.chiller)');
     if (url && !WEBHOOK_RE.test(url)) return setStatus('has-err', 'The webhook URL should look like http://homeassistant.local:8123/api/webhook/…');
     setStatus('', 'Saving…');
-    var c = { switches: parsed.switches, webhookUrl: url, text: text.value.replace(/\r\n?/g, '\n').replace(/\s+$/, '') };
+    var c = { switches: parsed.switches, webhookUrl: url, text: text.value.replace(/\r\n?/g, '\n').replace(/\s+$/, ''),
+              rev: Date.now() };
     fetch(SETTINGS_URL, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(c)
     }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
+      var before = cfg.switches, lines = outputs;
       apply(c);
       text.value = saved.text;
       urlInput.value = saved.url;
       highlight();
       store(function (ls) { ls.removeItem(DRAFT_KEY); });
       setStatus('has-ok', 'Saved ✓');
+      followEdits(before, c.switches, lines).then(function () { refreshMain(10); }).catch(function (err) {
+        setStatus('has-err', 'Saved, but ncSender’s main-screen switches weren’t updated: ' + (err && err.message || err));
+      });
     }).catch(function (err) {
       setStatus('has-err', 'Save failed: ' + (err && err.message || err));
     });

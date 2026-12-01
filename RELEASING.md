@@ -2,8 +2,9 @@
 
 Same routine as the owner's other ncSender plugins (G-code Explorer, Rotary CAM).
 
-1. **Change and test.** Edit `config.html` (everything happens there; `index.js` only opens it on
-   the Node-based v1 / pro-v1 platforms). Bump `manifest.json`'s `version`, add a `CHANGELOG.md`
+1. **Change and test.** Edit `config.html` (the window) or `commands.js` (the script ncSender runs
+   for the main-screen switches); `index.js` only opens the window on the Node-based v1 / pro-v1
+   platforms. Bump `manifest.json`'s `version`, add a `CHANGELOG.md`
    entry and rewrite `latest_release.md`. Build a test ZIP with `python package.py vX.Y.Z-test1`
    and install it in ncSender (Settings → Plugins → Install Plugin, then Ctrl+F5).
 2. **Commit** to `main` and push.
@@ -44,3 +45,9 @@ To preview a message, run the workflow by hand from the Actions tab with a relea
 and the Home Assistant webhook (POST `text/plain`, `{"action":"states"}` or
 `{"entity_id": …, "action": "on|off|toggle"}`). A small aiohttp server that serves `config.html`
 inside a mock dialog, stores settings and fakes the webhook is enough to exercise every state.
+
+For the main-screen switches the window also calls
+`/api/plugins/com.cncdocs.ha-switches/request` (answered by `commands.js`) and `/api/settings`
+(GET/PATCH, `auxOutputs`). `commands.js` has no imports, so it runs with a fake `pluginContext`.
+ncSender runs it in Jint, not Node, with no `fetch` or `setTimeout`. Don't call
+`pluginContext.log`: it is reported to crash the packaged app.

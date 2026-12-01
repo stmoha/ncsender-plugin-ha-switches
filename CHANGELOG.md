@@ -3,6 +3,17 @@
 Versions before 0.1.9 were developed inside [ha-ncsender](https://github.com/stmoha/ha-ncsender)
 (`ncsender-plugin/`); this repo keeps their history.
 
+## 0.3.0 — main-screen switches
+- **Show on main screen** under each device adds a switch for it next to ncSender's auxiliary
+  outputs and on the pendant, with its live state. Needs ncSender Pro 2.0.347 (Community 2.0.246)
+  or newer and the webhook URL. No controller output is used.
+- New background script (`commands.js`) that lists each device as an ncSender output of the
+  plugin's own, switches it through the webhook and checks the states every 5 s. The plugin now
+  asks for the `network` permission.
+- `hold` devices become *Hold* outputs; renaming or removing a line updates its main-screen switch.
+- ncSender holds main-screen switches back with the controller off, in an alarm, before homing and
+  while a job is paused; the window's own buttons still work then.
+
 ## 0.2.1
 - The plugin's tile in ncSender's Plugins tab shows the Home Assistant icon instead of the default
   one (the Tools-menu entry now names `icon.png`; the tab reads the icon from there).
