@@ -173,6 +173,8 @@
       </div>
       <div class="has-savebar">
         <button type="button" class="has-btn has-plain" id="has-save">Save</button>
+        <button type="button" class="has-btn has-close" id="has-fill"
+                title="Adds a line for each device allowed in Home Assistant that isn't listed yet">Fill from Home Assistant</button>
         <button type="button" class="has-btn has-close" id="has-close-edit"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;vertical-align:-1px"><path d="M5 15l7-7 7 7"/></svg>Close settings</button>
         <span class="has-status" id="has-save-status"></span>
       </div>
@@ -838,6 +840,52 @@
   document.getElementById('has-close-edit').addEventListener('click', function () {
     setEditorOpen(false);
     editBtn.scrollIntoView({ block: 'nearest' });
+  });
+
+  // Add a "Name, entity_id" line for each device allowed in the integration's
+  // Configure screen that the list doesn't mention yet (commented-out lines count
+  // as mentioned). Nothing is saved: the lines are left to review, edit and Save.
+  // HA names an entity "<device> <entity>", so a device with one switch often comes
+  // back as "Dust Collector Dust Collector": keep one copy.
+  function shortName(name, entity) {
+    var words = String(name || '').replace(/#/g, '').trim().split(/\s+/).filter(Boolean);
+    var half = words.length / 2;
+    if (half >= 1 && half % 1 === 0 &&
+        words.slice(0, half).join(' ').toLowerCase() === words.slice(half).join(' ').toLowerCase()) words = words.slice(half);
+    return words.join(' ') || entity;
+  }
+  var fillBtn = document.getElementById('has-fill');
+  fillBtn.addEventListener('click', function () {
+    var url = urlInput.value.trim();
+    if (!url) return setStatus('has-err', 'Add the webhook URL first: the list comes from Home Assistant through it.');
+    if (!WEBHOOK_RE.test(url)) return setStatus('has-err', 'The webhook URL should look like http://homeassistant.local:8123/api/webhook/…');
+    fillBtn.disabled = true;
+    setStatus('', 'Asking Home Assistant…');
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{"action":"states"}' })
+      .then(function (r) { return r.json(); })
+      .then(function (b) {
+        var states = b && b.states;
+        if (!states || typeof states !== 'object') throw new Error('no device list in the answer');
+        var listed = {};
+        (text.value.toLowerCase().match(/[a-z_][a-z0-9_]*\.[a-z0-9_]+/g) || []).forEach(function (e) { listed[e] = true; });
+        var add = Object.keys(states).filter(function (e) { return ENTITY_RE.test(e) && !listed[e]; }).map(function (e) {
+          return shortName(states[e] && states[e].name, e) + ', ' + e;
+        }).sort(function (x, y) { return x.localeCompare(y); });
+        if (!Object.keys(states).length) {
+          return setStatus('has-dirty', 'Home Assistant allows no devices yet: add them under ncSender → Configure → Devices ncSender may switch.');
+        }
+        if (!add.length) return setStatus('has-ok', 'Every device Home Assistant allows is already listed.');
+        text.value = text.value.replace(/\s+$/, '') + (text.value.trim() ? '\n' : '') + add.join('\n');
+        highlight();
+        onEdit();
+        setStatus('has-dirty', 'Added ' + add.length + (add.length === 1 ? ' device' : ' devices') +
+          ': check the names, add hold or slow where needed, then Save.');
+      })
+      .catch(function (err) {
+        setStatus('has-err', 'Couldn’t get the list from Home Assistant (' + (err && err.message || err) +
+          '). Check the webhook URL and that the integration is v0.5.0 or newer.');
+      })
+      .then(function () { fillBtn.disabled = false; });
   });
 
   document.getElementById('has-save').addEventListener('click', function () {
