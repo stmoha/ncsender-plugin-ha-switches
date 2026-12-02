@@ -37,10 +37,20 @@ file you downloaded can't switch your other devices.
 3. Open **HA Devices** → *Edit HA Devices settings* (the bar at the bottom: click it to open, click it again or press *Close settings* to close):
    - Paste the webhook URL into *Home Assistant webhook URL*. *Find it in Home Assistant ↗* opens
      the integration page.
-   - List the switches, one per line, then **Save**. The list is coloured like ncSender's G-code
-     editor, so a typo in an entity ID shows up red before you save:
+   - Under *Switches*, press **+ Add device** for each device, pick it from the list (with the webhook URL
+     set, it lists the devices allowed in step 1), give it a name if you like, then **Save**.
+     **Fill from Home Assistant** adds every allowed device not listed yet in one go.
+     Each device has three switches: **Show** (off hides it without removing it), **Hold** and **Slow**
+     (below); ↑ ↓ reorder and × removes.
 
-   ![The settings panel open: webhook URL (blurred here), and the switch list with names, entity IDs, hold/slow flags and # notes coloured](images/settings.png)
+   ![The settings panel open: webhook URL (blurred here), and two devices, each with a device list, a name, Show / Hold / Slow switches and move / remove buttons](images/settings.png)
+
+   **Or leave the list empty** (with the webhook URL set): every device allowed in step 1 is shown under
+   Home Assistant's names, and follows Home Assistant as you allow or remove devices. Add devices to choose
+   names, order, Hold or Slow.
+
+   **Edit as text** switches to the list as text, one device per line (`Name, entity_id[, hold][, slow]`,
+   `#` for notes and hidden lines), coloured like ncSender's G-code editor:
 
    ```
    Chiller, switch.s4_cnc_chiller
@@ -48,26 +58,22 @@ file you downloaded can't switch your other devices.
    Dust collector, switch.garage_dust_collector_shelly_1_gen4
    ```
 
-   **Or leave the list empty** (with the webhook URL set): every device allowed in step 1 is shown, under
-   Home Assistant's names, and the list follows Home Assistant as you allow or remove devices. To rename,
-   reorder or add `hold` / `slow`, press **Fill from Home Assistant**: it adds each allowed device that
-   isn't listed yet. Edit the lines, then **Save**. A list with only commented-out lines counts as a list.
-
 4. With the webhook set, each device is a toggle showing its live state (refreshed every 3 s).
    Without it, each device has **On** / **Off** buttons, since the plugin can't see the state.
 
-**Hold to press.** Add `, hold` to a line (e.g. `Controller power, switch.slb_ext, hold`) and
-both its buttons need a 1-second press, with a fill bar showing progress, like ncSender's own
+**Hold to press.** Turn on **Hold** (`, hold` as text) and the device's buttons need a 1-second press, with a fill bar showing progress, like ncSender's own
 *Hold* outputs. Use it for anything that shouldn't switch on a stray click.
 
-**Slow devices.** Add `, slow` for a device that takes a while to change, so the toggle keeps
+**Slow devices.** Turn on **Slow** (`, slow` as text) for a device that takes a while to change, so the toggle keeps
 pulsing for up to 15 minutes instead of giving up after 10 s. Example: a compressor whose Off runs a
 script that waits for the compression cycle to finish. Point the plugin at a Home Assistant
 [template switch](https://www.home-assistant.io/integrations/template/) whose `turn_off` starts
-that script (`script.turn_on`) and whose state follows the real plug, then add
-`Compressor, switch.compressor_safe, slow`. `hold` and `slow` can be combined.
+that script (`script.turn_on`) and whose state follows the real plug, then add it with Slow on.
+Hold and Slow can be combined.
 
-**Notes.** Anything after `#` is ignored, so you can comment out a line or annotate one:
+**Notes (text only).** In the text, anything after `#` is ignored, so you can comment out a line or
+annotate one. The simple editor keeps a line's note and shows a commented-out device with Show off;
+a list with headings like `# Shop` opens as text:
 
 ```
 # Shop

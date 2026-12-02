@@ -119,6 +119,31 @@
     body.theme-light #has-root .hl-flag { color: #795e26; }
     body.theme-light #has-root .hl-punct { color: #999999; }
     body.theme-light #has-root .hl-bad { color: #c72828; text-decoration-color: #c72828; }
+    /* Simple editor: one row per device */
+    #has-root .has-sw-head { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 0 6px; }
+    #has-root #has-rows { display: flex; flex-direction: column; gap: 8px; }
+    #has-root .has-erow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px;
+      border: 1px solid var(--color-border, #8884); border-radius: 8px; }
+    #has-root .has-erow.is-hidden .has-dev, #has-root .has-erow.is-hidden .has-ename { opacity: 0.5; }
+    #has-root .has-erow .has-dev { flex: 3 1 170px; min-width: 0; }
+    #has-root .has-erow .has-ename { flex: 2 1 130px; min-width: 0; }
+    #has-root .has-erow select.has-input, #has-root .has-erow input.has-input { font-family: inherit; padding: 8px 10px; min-height: 40px; }
+    #has-root .has-erow input.has-input.is-bad { border-color: #e53935 !important; }
+    #has-root .has-flags { display: flex; gap: 12px; align-items: center; flex: 0 0 auto; }
+    #has-root button.has-mini { display: inline-flex !important; align-items: center; gap: 6px; padding: 4px 2px !important;
+      background: transparent !important; color: inherit !important; border: none !important; min-height: 40px !important;
+      font: inherit !important; font-size: 0.85rem !important; cursor: pointer !important; }
+    #has-root .has-mtrack { position: relative; width: 38px; height: 22px; border-radius: 999px; background: #6668; transition: background 0.15s; }
+    #has-root .has-mknob { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+    #has-root button.has-mini[aria-checked="true"] .has-mtrack { background: var(--color-accent, #18bcf2); }
+    #has-root button.has-mini[aria-checked="true"] .has-mknob { left: 19px; }
+    #has-root .has-moves { display: flex; gap: 4px; flex: 0 0 auto; margin-left: auto; }
+    #has-root button.has-icon { min-width: 36px !important; min-height: 40px !important; padding: 0 !important; border-radius: 6px !important;
+      background: transparent !important; color: inherit !important; border: 1px solid var(--color-border, #8886) !important;
+      font: inherit !important; font-size: 1rem !important; cursor: pointer !important; }
+    #has-root button.has-icon:disabled { opacity: 0.3 !important; cursor: default !important; }
+    #has-root .has-rowbar { display: flex; gap: 12px; margin-top: 10px; }
+    #has-root .has-erow .has-rnote { flex: 1 0 100%; font-size: 0.8rem; opacity: 0.65; }
     #has-root .has-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8rem; margin: 8px 0 0;
       font-family: Consolas, 'Courier New', ui-monospace, monospace; }
   </style>
@@ -153,7 +178,22 @@
         Without it, they send a line such as <code>(HA switch.chiller ON)</code> through the controller, which
         only works while it's connected and no job is paused.
       </p>
-      <label class="has-label" for="has-text">Switches</label>
+      <div class="has-sw-head">
+        <span class="has-label" style="margin:0">Switches</span>
+        <button type="button" class="has-btn has-link" id="has-mode">Edit as text</button>
+      </div>
+      <div id="has-simple">
+        <div id="has-rows"></div>
+        <div class="has-rowbar">
+          <button type="button" class="has-btn has-close" id="has-add">+ Add device</button>
+        </div>
+        <p class="has-note" style="margin-top:8px">
+          <b>Hold</b>: needs a 1-second press, for anything that shouldn't switch on a stray tap.
+          <b>Slow</b>: waits up to 15 minutes for devices that take a while to change.
+          <b>Show</b> off hides a device without removing it.
+        </p>
+      </div>
+      <div id="has-textmode" hidden>
       <p class="has-note" style="margin-top:0">
         One per line: <code>Name, entity_id</code>, optionally followed by:
         <code>, hold</code> to need a 1-second press (e.g. <code>Controller power, switch.slb_ext, hold</code>);
@@ -172,6 +212,7 @@
         <span class="hl-flag">hold slow</span>
         <span class="hl-comment"># note / commented out</span>
         <span class="hl-bad">not an entity ID</span>
+      </div>
       </div>
       <div class="has-savebar">
         <button type="button" class="has-btn has-plain" id="has-save">Save</button>
@@ -329,6 +370,7 @@
     fetch(cfg.webhookUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{"action":"states"}' })
       .then(function (r) { return r.json(); })
       .then(function (b) {
+        if (b && b.states) noteAllowed(b.states);
         if (cfg.auto && b && b.states) followAllowed(b.states);
         Object.keys(cards).forEach(function (entity) {
           var s = b && b.states && b.states[entity];
@@ -850,7 +892,7 @@
           setEditorOpen(true);
           setStatus('has-dirty', 'Restored unsaved edits');
         }
-        highlight();
+        setSimple(true, true);
         if (!cfg.switches.length && !cfg.auto) setEditorOpen(true);
       });
   }
@@ -864,7 +906,7 @@
     editWrap.classList.toggle('is-open', open);
     editBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     editHint.textContent = open ? 'Click to close' : 'Click to open';
-    if (open) highlight();
+    if (open) { highlight(); if (simple) renderRows(); }
   }
   editBtn.addEventListener('click', function () { setEditorOpen(editor.style.display === 'none'); });
   document.getElementById('has-close-edit').addEventListener('click', function () {
@@ -896,6 +938,7 @@
       .then(function (b) {
         var states = b && b.states;
         if (!states || typeof states !== 'object') throw new Error('no device list in the answer');
+        noteAllowed(states);
         var listed = {};
         (text.value.toLowerCase().match(/[a-z_][a-z0-9_]*\.[a-z0-9_]+/g) || []).forEach(function (e) { listed[e] = true; });
         var add = Object.keys(states).filter(function (e) { return ENTITY_RE.test(e) && !listed[e]; }).map(function (e) {
@@ -908,6 +951,7 @@
         text.value = text.value.replace(/\s+$/, '') + (text.value.trim() ? '\n' : '') + add.join('\n');
         highlight();
         onEdit();
+        if (simple) { rows = textToRows(text.value).rows; renderRows(); }
         setStatus('has-dirty', 'Added ' + add.length + (add.length === 1 ? ' device' : ' devices') +
           ': check the names, add hold or slow where needed, then Save.');
       })
@@ -918,10 +962,186 @@
       .then(function () { fillBtn.disabled = false; });
   });
 
+  // ---------- simple editor: one row per device ----------
+
+  // The rows edit the same text the text editor shows, which is what is saved:
+  // "# " in front hides a device, "# note" after it is kept.
+  var simple = true;
+  var rows = [];
+  var allowed = null;   // Home Assistant's allowed devices: entity -> { state, name }
+  var rowsEl = document.getElementById('has-rows');
+  var simpleEl = document.getElementById('has-simple');
+  var textEl = document.getElementById('has-textmode');
+  var modeBtn = document.getElementById('has-mode');
+
+  function haName(entity) { return allowed && allowed[entity] ? shortName(allowed[entity].name, entity) : ''; }
+
+  // lossy: a heading comment or a line that isn't a device, which only the text editor can keep.
+  function textToRows(raw) {
+    var out = [], lossy = false;
+    raw.split(/\r?\n/).forEach(function (line) {
+      var t = line.trim();
+      if (!t) return;
+      var show = t.charAt(0) !== '#';
+      var body = show ? t : t.replace(/^#+\s*/, '');
+      var note = '', hash = body.indexOf('#');
+      if (hash >= 0) { note = body.slice(hash + 1).trim(); body = body.slice(0, hash); }
+      var p = parseLines(body);
+      if (p.switches.length !== 1) { lossy = true; return; }
+      var sw = p.switches[0];
+      out.push({ show: show, entity: sw.entity, name: sw.name === sw.entity ? '' : sw.name, hold: sw.hold, slow: sw.slow, note: note });
+    });
+    return { rows: out, lossy: lossy };
+  }
+  // One line per row, so "line 3" in a Save error is row 3.
+  function rowsToText(list) {
+    return list.map(function (r) {
+      var entity = r.entity.trim().toLowerCase();
+      if (!entity) return '';
+      var name = (r.name.trim() || haName(entity)).replace(/#/g, '');
+      var line = (name ? name + ', ' : '') + entity + (r.hold ? ', hold' : '') + (r.slow ? ', slow' : '');
+      if (r.note) line += '   # ' + r.note;
+      return (r.show ? '' : '# ') + line;
+    }).join('\n').replace(/\s+$/, '');
+  }
+  function rowsChanged() {
+    text.value = rowsToText(rows);
+    highlight();
+    onEdit();
+  }
+
+  function mini(label, on, title, change) {
+    var b = el('button', 'has-btn has-mini'); b.type = 'button'; b.title = title;
+    b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    var track = el('span', 'has-mtrack'); track.appendChild(el('span', 'has-mknob'));
+    b.appendChild(track); b.appendChild(el('span', null, label));
+    b.addEventListener('click', function () {
+      var now = b.getAttribute('aria-checked') !== 'true';
+      b.setAttribute('aria-checked', now ? 'true' : 'false');
+      change(now);
+    });
+    return b;
+  }
+  function icon(txt, title, fn, disabled) {
+    var b = el('button', 'has-btn has-icon', txt); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title);
+    b.disabled = !!disabled;
+    b.addEventListener('click', fn);
+    return b;
+  }
+
+  function deviceField(r, nameInput) {
+    var list = allowed ? Object.keys(allowed).filter(function (e) { return ENTITY_RE.test(e); }) : [];
+    if (!list.length) {
+      var input = el('input', 'has-input has-dev'); input.type = 'text'; input.spellcheck = false;
+      input.placeholder = 'Entity ID, e.g. switch.chiller'; input.value = r.entity;
+      input.setAttribute('aria-label', 'Home Assistant entity ID');
+      var check = function () { input.classList.toggle('is-bad', !!r.entity && !ENTITY_RE.test(r.entity.trim().toLowerCase())); };
+      input.addEventListener('input', function () { r.entity = input.value; check(); rowsChanged(); });
+      check();
+      return input;
+    }
+    var sel = el('select', 'has-input has-dev'); sel.setAttribute('aria-label', 'Device');
+    function opt(value, label) { var o = el('option', null, label); o.value = value; sel.appendChild(o); }
+    opt('', 'Pick a device…');
+    var named = list.map(function (e) { return { e: e, n: haName(e) }; });
+    var count = {};
+    named.forEach(function (d) { count[d.n] = (count[d.n] || 0) + 1; });
+    named.sort(function (a, b) { return a.n.localeCompare(b.n); })
+      .forEach(function (d) { opt(d.e, count[d.n] > 1 ? d.n + ' (' + d.e + ')' : d.n); });
+    if (r.entity && !allowed[r.entity]) opt(r.entity, r.entity + ' (not allowed)');
+    sel.value = r.entity;
+    sel.title = r.entity ? r.entity + (allowed[r.entity] ? '' : ': not allowed in Home Assistant') : '';
+    sel.addEventListener('change', function () {
+      r.entity = sel.value;
+      sel.title = r.entity;
+      nameInput.placeholder = haName(r.entity) || 'Name on the button';
+      rowsChanged();
+    });
+    return sel;
+  }
+
+  function renderRows() {
+    rowsEl.innerHTML = '';
+    if (!rows.length) {
+      rowsEl.appendChild(el('div', 'has-empty', cfg.auto || (urlInput.value.trim() && !saved.text)
+        ? 'No devices listed, so every device Home Assistant allows is shown. Add devices here to choose names, order, Hold or Slow.'
+        : 'No devices yet. Press Add device or Fill from Home Assistant.'));
+      return;
+    }
+    rows.forEach(function (r, i) {
+      var row = el('div', 'has-erow' + (r.show ? '' : ' is-hidden'));
+      var name = el('input', 'has-input has-ename'); name.type = 'text';
+      name.value = r.name; name.placeholder = haName(r.entity) || 'Name on the button';
+      name.setAttribute('aria-label', 'Name on the button');
+      name.addEventListener('input', function () { r.name = name.value; rowsChanged(); });
+      row.appendChild(deviceField(r, name));
+      row.appendChild(name);
+      var flags = el('div', 'has-flags');
+      flags.appendChild(mini('Show', r.show, 'Show this device’s button', function (on) {
+        r.show = on; row.classList.toggle('is-hidden', !on); rowsChanged();
+      }));
+      flags.appendChild(mini('Hold', r.hold, 'Needs a 1-second press', function (on) { r.hold = on; rowsChanged(); }));
+      flags.appendChild(mini('Slow', r.slow, 'Waits up to 15 minutes for the device to change', function (on) { r.slow = on; rowsChanged(); }));
+      row.appendChild(flags);
+      var moves = el('div', 'has-moves');
+      moves.appendChild(icon('↑', 'Move up', function () { move(i, -1); }, i === 0));
+      moves.appendChild(icon('↓', 'Move down', function () { move(i, 1); }, i === rows.length - 1));
+      moves.appendChild(icon('×', 'Remove', function () { rows.splice(i, 1); rowsChanged(); renderRows(); }));
+      row.appendChild(moves);
+      if (r.note) row.appendChild(el('div', 'has-rnote', 'Note: ' + r.note));
+      rowsEl.appendChild(row);
+    });
+  }
+  function move(i, by) {
+    var r = rows.splice(i, 1)[0];
+    rows.splice(i + by, 0, r);
+    rowsChanged();
+    renderRows();
+  }
+  document.getElementById('has-add').addEventListener('click', function () {
+    rows.push({ show: true, entity: '', name: '', hold: false, slow: false, note: '' });
+    renderRows();
+    var last = rowsEl.lastChild && rowsEl.lastChild.querySelector('.has-dev');
+    if (last) last.focus();
+  });
+
+  // Home Assistant's list fills the dropdowns; redraw only when it changes, so
+  // typing in a row isn't interrupted every refresh.
+  function noteAllowed(states) {
+    var before = allowed ? Object.keys(allowed).sort().join() : null;
+    allowed = states;
+    if (before !== Object.keys(states).sort().join() && simple && editor.style.display !== 'none') renderRows();
+  }
+  urlInput.addEventListener('change', function () {
+    var url = urlInput.value.trim();
+    if (!WEBHOOK_RE.test(url)) return;
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{"action":"states"}' })
+      .then(function (r) { return r.json(); })
+      .then(function (b) { if (b && b.states) noteAllowed(b.states); })
+      .catch(function () {});
+  });
+
+  // quiet: on opening, don't explain falling back to the text editor.
+  function setSimple(on, quiet) {
+    if (on) {
+      var t = textToRows(text.value);
+      if (t.lossy) {
+        on = false;
+        if (!quiet) setStatus('has-dirty', 'This list has headings or lines that only the text editor can keep.');
+      } else rows = t.rows;
+    }
+    simple = on;
+    simpleEl.hidden = !on;
+    textEl.hidden = on;
+    modeBtn.textContent = on ? 'Edit as text' : 'Simple editor';
+    if (on) renderRows(); else highlight();
+  }
+  modeBtn.addEventListener('click', function () { setSimple(!simple); });
+
   document.getElementById('has-save').addEventListener('click', function () {
     var parsed = parseLines(text.value);
     var url = urlInput.value.trim();
-    if (parsed.bad.length) return setStatus('has-err', 'Not an entity ID on ' + parsed.bad.join(', ') + ' (expected e.g. switch.chiller)');
+    if (parsed.bad.length) return setStatus('has-err', 'Not an entity ID on ' + parsed.bad.join(', ').replace(/line/g, simple ? 'row' : 'line') + ' (expected e.g. switch.chiller)');
     if (url && !WEBHOOK_RE.test(url)) return setStatus('has-err', 'The webhook URL should look like http://homeassistant.local:8123/api/webhook/…');
     setStatus('', 'Saving…');
     var c = { switches: parsed.switches, webhookUrl: url, text: text.value.replace(/\r\n?/g, '\n').replace(/\s+$/, ''),
@@ -937,6 +1157,7 @@
       text.value = saved.text;
       urlInput.value = saved.url;
       highlight();
+      if (simple) setSimple(true, true);
       store(function (ls) { ls.removeItem(DRAFT_KEY); });
       setStatus('has-ok', 'Saved ✓');
       followEdits(before, c.switches, lines).then(function () { refreshMain(10); }).catch(function (err) {
