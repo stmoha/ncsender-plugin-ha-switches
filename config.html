@@ -150,7 +150,8 @@
         On the ncSender integration page, press <b>Configure</b> (the gear). The URL is at the top;
         <b>Devices ncSender may switch</b> sets which devices the buttons can control.
         With the URL, buttons work even with the controller off or a job paused.
-        Leave it empty to send comment lines through the controller instead.
+        Without it, they send a line such as <code>(HA switch.chiller ON)</code> through the controller, which
+        only works while it's connected and no job is paused.
       </p>
       <label class="has-label" for="has-text">Switches</label>
       <p class="has-note" style="margin-top:0">
@@ -328,12 +329,28 @@
     fetch(cfg.webhookUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{"action":"states"}' })
       .then(function (r) { return r.json(); })
       .then(function (b) {
+        if (cfg.auto && b && b.states) followAllowed(b.states);
         Object.keys(cards).forEach(function (entity) {
           var s = b && b.states && b.states[entity];
           showState(entity, s ? s.state : 'not allowed in HA');
         });
       })
       .catch(function () { Object.keys(cards).forEach(function (e) { showState(e, 'no connection'); }); });
+  }
+  // With no list saved, show every device Home Assistant allows, under its names.
+  function followAllowed(states) {
+    var list = Object.keys(states).filter(function (e) { return ENTITY_RE.test(e); }).map(function (e) {
+      return { name: shortName(states[e] && states[e].name, e), entity: e, hold: false, slow: false };
+    }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var same = cfg.loaded && list.length === cfg.switches.length && list.every(function (s, i) {
+      return s.entity === cfg.switches[i].entity && s.name === cfg.switches[i].name;
+    });
+    if (same) return;
+    cfg.switches = list;
+    cfg.loaded = true;
+    render();
+    drawMain();
+    refreshMain(30);   // the script picks the new devices up on its own next look
   }
   function startPolling() {
     if (pollTimer) clearInterval(pollTimer);
@@ -425,6 +442,7 @@
     }
     ask('list').then(function (answer) {
       if (answer.supported && (answer.rev || 0) !== cfg.rev && tries > 0) return later();
+      if (cfg.auto && answer.supported && answer.webhook && (answer.items || []).length !== cfg.switches.length && tries > 0) return later();
       return json(NCS_SETTINGS_URL).then(function (settings) {
         if (mine !== refreshes) return;
         aux = Array.isArray(settings.auxOutputs) ? settings.auxOutputs : [];
@@ -582,6 +600,14 @@
     noteEl.innerHTML = direct
       ? 'Buttons talk to Home Assistant directly, so they work with the controller off or a job paused. Only devices allowed under <b>ncSender → Configure → Devices ncSender may switch</b> respond.'
       : 'Each button sends a comment line such as <code>(HA switch.shop_lights ON)</code> through the controller, so it needs the controller connected and no job paused. Add the webhook URL under <b>Edit HA Devices settings</b> to switch directly.';
+    if (cfg.auto) noteEl.innerHTML = 'Showing every device Home Assistant allows. To rename, reorder or add ' +
+      '<code>hold</code> / <code>slow</code>, press <b>Fill from Home Assistant</b> in the settings below, edit and Save.';
+    if (cfg.auto && !cfg.switches.length) {
+      grid.appendChild(el('div', 'has-empty', cfg.loaded
+        ? 'Home Assistant allows no devices yet. Pick them under Configure → Devices ncSender may switch.'
+        : 'Asking Home Assistant for its devices…'));
+      return;
+    }
     if (!cfg.switches.length) {
       var empty = el('div', 'has-empty', 'No switches yet. Open “Edit HA Devices settings” below and add one per line, e.g. ');
       empty.appendChild(el('code', null, 'Chiller, switch.chiller'));
@@ -790,6 +816,9 @@
 
   function apply(c) {
     cfg = c;
+    // Nothing listed at all (not even commented-out lines): follow Home Assistant.
+    cfg.auto = !!c.webhookUrl && !c.switches.length && !(typeof c.text === 'string' && c.text.trim());
+    cfg.loaded = false;
     // Keep the text as typed (notes and commented-out lines); older settings have none.
     saved.text = typeof c.text === 'string' ? c.text : toLines(c.switches);
     saved.url = c.webhookUrl;
@@ -822,7 +851,7 @@
           setStatus('has-dirty', 'Restored unsaved edits');
         }
         highlight();
-        if (!cfg.switches.length) setEditorOpen(true);
+        if (!cfg.switches.length && !cfg.auto) setEditorOpen(true);
       });
   }
 

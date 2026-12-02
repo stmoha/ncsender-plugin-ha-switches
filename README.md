@@ -48,8 +48,10 @@ file you downloaded can't switch your other devices.
    Dust collector, switch.garage_dust_collector_shelly_1_gen4
    ```
 
-   Or press **Fill from Home Assistant** to add every device allowed in step 1 that isn't listed yet.
-   Existing lines stay as they are. Check the names, add `hold` or `slow` if needed, then **Save**.
+   **Or leave the list empty** (with the webhook URL set): every device allowed in step 1 is shown, under
+   Home Assistant's names, and the list follows Home Assistant as you allow or remove devices. To rename,
+   reorder or add `hold` / `slow`, press **Fill from Home Assistant**: it adds each allowed device that
+   isn't listed yet. Edit the lines, then **Save**. A list with only commented-out lines counts as a list.
 
 4. With the webhook set, each device is a toggle showing its live state (refreshed every 3 s).
    Without it, each device has **On** / **Off** buttons, since the plugin can't see the state.
