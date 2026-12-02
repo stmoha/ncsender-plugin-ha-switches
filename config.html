@@ -147,8 +147,9 @@
       <p class="has-note" style="margin-top:6px">
         <a class="has-pill" id="has-find-url" target="_blank" rel="noopener noreferrer"
            href="http://homeassistant.local:8123/config/integrations/integration/ncsender">Find it in Home Assistant ↗</a><br>
-        It's on the ncSender integration page in Home Assistant: press <b>Configure</b> (the gear), and it's shown at the top.
-        With it, buttons talk to Home Assistant directly and work with the controller off or a job paused.
+        On the ncSender integration page, press <b>Configure</b> (the gear). The URL is at the top;
+        <b>Devices ncSender may switch</b> sets which devices the buttons can control.
+        With the URL, buttons work even with the controller off or a job paused.
         Leave it empty to send comment lines through the controller instead.
       </p>
       <label class="has-label" for="has-text">Switches</label>
@@ -874,7 +875,7 @@
         if (!Object.keys(states).length) {
           return setStatus('has-dirty', 'Home Assistant allows no devices yet: add them under ncSender → Configure → Devices ncSender may switch.');
         }
-        if (!add.length) return setStatus('has-ok', 'Every device Home Assistant allows is already listed.');
+        if (!add.length) return setStatus('has-ok', 'All allowed devices are listed. Allow more under Configure in Home Assistant.');
         text.value = text.value.replace(/\s+$/, '') + (text.value.trim() ? '\n' : '') + add.join('\n');
         highlight();
         onEdit();
