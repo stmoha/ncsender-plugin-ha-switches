@@ -18,6 +18,7 @@ var SLOW_CONFIRM_MS = 15 * 60000;       // the same for "slow" switches
 var webhookUrl = '';
 var rev = 0;                            // which Save these settings came from
 var devices = [];
+var auto = false;                       // no list saved: show every device HA allows
 var polling = false;
 var polls = 0;
 var problem = null;                     // why the last refresh failed, or null
@@ -64,6 +65,38 @@ function show(d, on) {
   if (d.on === on) return;
   d.on = on;
   pluginContext.outputs.setState(d.id, on);
+}
+
+function device(entity, name, slow) {
+  return { id: outputId(entity), entity: entity, name: name, slow: slow,
+           on: false, real: null, state: null, target: null, until: 0, seq: 0 };
+}
+
+// HA names an entity "<device> <entity>", so a device with one switch often comes
+// back as "Dust Collector Dust Collector": keep one copy. config.html has the same.
+function shortName(name, entity) {
+  var words = String(name || '').replace(/#/g, '').trim().split(/\s+/).filter(Boolean);
+  var half = words.length / 2;
+  if (half >= 1 && half % 1 === 0 &&
+      words.slice(0, half).join(' ').toLowerCase() === words.slice(half).join(' ').toLowerCase()) words = words.slice(half);
+  return words.join(' ') || entity;
+}
+
+// With no list saved, the devices are whatever Home Assistant allows right now.
+function followAllowed(states) {
+  devices = devices.filter(function (d) {
+    if (states[d.entity]) return true;
+    if (pluginContext.outputs.remove) pluginContext.outputs.remove(d.id);
+    return false;
+  });
+  var have = {};
+  devices.forEach(function (d) { have[d.entity] = true; });
+  Object.keys(states).filter(function (e) { return ENTITY_RE.test(e) && !have[e]; }).map(function (e) {
+    return device(e, shortName(states[e] && states[e].name, e), false);
+  }).sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (d) {
+    devices.push(d);
+    register(d);
+  });
 }
 
 function register(d) {
@@ -122,6 +155,7 @@ function poll() {
     polling = false;
     if (!r.ok || !answer || !answer.states) { problem = why(r, answer); return; }
     problem = null;
+    if (auto) followAllowed(answer.states);
     devices.forEach(function (d) {
       var s = answer.states[d.entity];
       follow(d, s ? s.state : 'not allowed in HA');
@@ -143,11 +177,12 @@ function buildInitialConfig(raw) {
     var entity = s ? String(s.entity || '') : '';
     if (!ENTITY_RE.test(entity) || seen[entity]) continue;
     seen[entity] = true;
-    devices.push({ id: outputId(entity), entity: entity, name: String(s.name || entity), slow: s.slow === true,
-                   on: false, real: null, state: null, target: null, until: 0, seq: 0 });
+    devices.push(device(entity, String(s.name || entity), s.slow === true));
   }
+  // An empty list (not even commented-out lines) shows every device HA allows.
+  auto = !devices.length && !(typeof raw.text === 'string' && raw.text.trim());
   // Without the webhook there is no state to show, so nothing is listed.
-  if (host() && webhookUrl && devices.length) {
+  if (host() && webhookUrl && (devices.length || auto)) {
     devices.forEach(register);
     pluginContext.setInterval(poll, POLL_MS);
     poll();
